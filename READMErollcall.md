@@ -10,8 +10,6 @@ Rollcall helps organizers of recreational pickup games see who is coming, fill a
 
 Live version: `https://<your-github-username>.github.io/<repo-name>/`
 
-No installation or setup is needed. It runs in any modern browser on a computer or a phone.
-
 - **Computer:** the phone appears beside a prototype guide. Pick a task (for example, "Replace a player who dropped out") to set up its scenario, then tap through the phone. Tick "Show labels for key functions" to see the numbered labels used in our report.
 - **Phone (target device):** the prototype fills the screen. Tap **Tasks** at the top right to open the guide.
 
@@ -24,7 +22,6 @@ No installation or setup is needed. It runs in any modern browser on a computer 
 | C | Organizer creates a game, shares it to the group chat, keeps a bench | O1 → O2 → O3 → chat; O9 |
 | D | Paid game: player records an e-Transfer, organizer confirms | P4 → P5 → O10 |
 
-All data is sample data. Notifications, texts and chat posts are simulated, and nothing is actually sent.
 
 ## Run locally
 
