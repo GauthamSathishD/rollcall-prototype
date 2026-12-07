@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rollcall · Hi-fi prototype · Team 17</title>
+<meta name="claude:search" content="An interactive high-fidelity mobile app prototype for organizing recreational pickup games. A phone mock-up lets you replace a player who drops out, offer the open spot to a saved bench, approve a friend a player suggests, and track who has paid. A side panel sets up each task flow and can label the key functions on every screen.">
+<style>
+:root{
+  --primary:#0F6B5C; --primary-d:#0A5246; --on-primary:#fff; --primary-c:#D3EEE7; --on-primary-c:#063D34;
+  --surface:#FAFBFA; --surface-2:#F0F3F1; --surface-3:#E6EBE8; --card:#fff;
+  --outline:#D3DBD7; --outline-2:#B9C4BF;
+  --text:#16201C; --text-2:#4E5B55; --text-3:#5D6963;
+  --in:#1D7A4C; --in-c:#DDF2E6;
+  --out:#B3261E; --out-c:#FBE4E2;
+  --wait:#8A5300; --wait-c:#FCEFD6;
+  --short:#B93E0B; --short-c:#FDE5D7;
+  --focus:#1A56DB;
+  --radius:16px;
+  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:var(--font);color:var(--text);background:#E9EEEB;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:8px}
+
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* ---------- stage ---------- */
+.stage{min-height:100%;display:flex;gap:40px;align-items:flex-start;justify-content:center;padding:32px 24px}
+.guide{width:330px;flex:none;background:#fff;border-radius:20px;padding:22px 20px;box-shadow:0 1px 3px rgba(0,0,0,.08);position:sticky;top:32px;max-height:calc(100vh - 64px);overflow:auto}
+.guide h1{font-size:18px;line-height:1.25;margin-bottom:4px}
+.guide .sub{font-size:13px;color:var(--text-2);margin-bottom:16px;line-height:1.4}
+.guide h2{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--text-3);margin:18px 0 8px}
+.task{display:block;width:100%;text-align:left;border:1px solid var(--outline);border-radius:12px;padding:10px 12px;margin-bottom:8px;background:#fff}
+.task:hover{border-color:var(--primary);background:#F6FBF9}
+.task b{display:block;font-size:14px}
+.task span{font-size:12px;color:var(--text-2)}
+.task i{font-style:normal;font-size:11px;font-weight:700;color:var(--primary);float:right}
+.gbtn{border:1px solid var(--outline);border-radius:10px;padding:7px 10px;font-size:13px;margin:0 6px 6px 0;background:#fff}
+.gbtn:hover{border-color:var(--primary)}
+.toggle-row{display:flex;align-items:center;gap:10px;font-size:14px;margin:6px 0}
+.legend{font-size:12.5px;line-height:1.45;color:var(--text-2);margin-top:8px}
+.legend li{margin:0 0 5px 20px}
+.legend b{color:var(--text)}
+select.jump{width:100%;padding:8px;border-radius:10px;border:1px solid var(--outline);background:#fff;font-size:13px}
+.whoami{font-size:13px;background:var(--surface-2);border-radius:10px;padding:8px 10px;margin-top:8px}
+
+.phone{width:390px;height:844px;flex:none;background:#111;border-radius:54px;padding:12px;box-shadow:0 30px 60px rgba(0,0,0,.18),0 0 0 2px #2a2a2a inset;position:relative}
+.screen{width:100%;height:100%;background:var(--surface);border-radius:43px;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.statusbar{height:46px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:4px 30px 0;font-size:15px;font-weight:600;position:relative;z-index:5}
+.statusbar .island{position:absolute;left:50%;top:9px;transform:translateX(-50%);width:118px;height:33px;background:#000;border-radius:20px}
+.statusbar .sys{display:flex;gap:6px;align-items:center}
+.view{flex:1;display:flex;flex-direction:column;min-height:0;position:relative}
+
+/* ---------- app chrome ---------- */
+.appbar{display:flex;align-items:center;gap:6px;padding:6px 12px 8px;min-height:52px;flex:none}
+.appbar h2{font-size:20px;font-weight:700;flex:1;letter-spacing:-.01em}
+.appbar .big{font-size:28px;letter-spacing:-.02em}
+.iconbtn{width:44px;height:44px;border-radius:22px;display:grid;place-items:center;flex:none}
+.iconbtn:hover{background:var(--surface-3)}
+.content{flex:1;overflow-y:auto;padding:4px 16px 20px;min-height:0}
+.content::-webkit-scrollbar{width:0}
+.actions{flex:none;padding:12px 16px 14px;display:flex;flex-direction:column;gap:10px;background:linear-gradient(to top,var(--surface) 80%,rgba(250,251,250,0))}
+.navbar{flex:none;display:flex;border-top:1px solid var(--outline);background:#fff;padding:6px 8px 22px}
+.navbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px;font-weight:600;color:var(--text-2);padding:4px 0}
+.navbar .pill{width:60px;height:30px;border-radius:15px;display:grid;place-items:center}
+.navbar .on{color:var(--on-primary-c)}
+.navbar .on .pill{background:var(--primary-c)}
+.urlbar{flex:none;margin:2px 14px 6px;background:var(--surface-3);border-radius:12px;height:36px;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;color:var(--text-2)}
+.urlbar small{font-size:11px;background:#fff;border-radius:6px;padding:1px 6px;color:var(--text-3);margin-left:4px}
+
+/* ---------- components ---------- */
+.btn{height:52px;border-radius:26px;font-size:16px;font-weight:650;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;transition:transform .08s,background .15s}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--primary);color:var(--on-primary)}
+.btn.primary:hover{background:var(--primary-d)}
+.btn.tonal{background:var(--primary-c);color:var(--on-primary-c)}
+.btn.outline{border:1.5px solid var(--outline-2);background:#fff}
+.btn.danger{background:#fff;border:1.5px solid #E7B4B0;color:var(--out)}
+.btn.small{height:36px;border-radius:18px;font-size:14px;padding:0 14px;width:auto}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.card{background:var(--card);border:1px solid var(--outline);border-radius:var(--radius);padding:14px}
+.card + .card{margin-top:12px}
+.sec{margin-top:18px}
+.sec-h{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700;color:var(--text-2);letter-spacing:.02em;text-transform:uppercase;margin:0 2px 8px}
+.sec-h .count{margin-left:auto;font-size:13px;text-transform:none;letter-spacing:0}
+.chip{display:inline-flex;align-items:center;gap:4px;height:26px;padding:0 10px;border-radius:13px;font-size:12.5px;font-weight:700;white-space:nowrap}
+.chip.short{background:var(--short-c);color:var(--short)}
+.chip.full{background:var(--in-c);color:var(--in)}
+.chip.new{background:var(--primary-c);color:var(--on-primary-c)}
+.chip.neutral{background:var(--surface-3);color:var(--text-2)}
+.muted{color:var(--text-2)}
+.small{font-size:13px}
+.tiny{font-size:12px;color:var(--text-3)}
+.row{display:flex;align-items:center;gap:12px}
+.list .item{display:flex;align-items:center;gap:12px;padding:11px 2px;border-bottom:1px solid var(--surface-3)}
+.list .item:last-child{border-bottom:0}
+.list .item .grow{flex:1;min-width:0}
+.list .item .name{font-weight:600;font-size:15.5px}
+.avatar{width:38px;height:38px;border-radius:19px;display:grid;place-items:center;font-weight:700;font-size:14px;flex:none;background:var(--surface-3);color:var(--text-2)}
+.avatar.lg{width:72px;height:72px;border-radius:36px;font-size:26px}
+.names{display:flex;flex-wrap:wrap;gap:6px}
+.name-chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface-2);border-radius:18px;padding:5px 11px 5px 5px;font-size:14px;font-weight:550}
+.name-chip .dot{width:24px;height:24px;border-radius:12px;display:grid;place-items:center;font-size:11px;font-weight:700;background:#fff;color:var(--text-2)}
+.name-chip.hl{background:var(--primary-c);box-shadow:0 0 0 2px var(--primary) inset;animation:pop .6s}
+@keyframes pop{0%{transform:scale(.8)}60%{transform:scale(1.06)}100%{transform:scale(1)}}
+.status{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:700}
+.status.in{color:var(--in)} .status.out{color:var(--out)} .status.wait{color:var(--wait)}
+.group{border-radius:var(--radius);padding:12px 14px;margin-top:10px;border:1px solid var(--outline);background:#fff}
+.group .gh{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.group .gh b{font-size:15px}
+.group .gh .n{margin-left:auto;font-weight:700;font-size:15px}
+.badge-ic{width:26px;height:26px;border-radius:13px;display:grid;place-items:center;flex:none}
+.badge-ic.in{background:var(--in-c);color:var(--in)}
+.badge-ic.out{background:var(--out-c);color:var(--out)}
+.badge-ic.wait{background:var(--wait-c);color:var(--wait)}
+.badge-ic.list{background:var(--surface-3);color:var(--text-2)}
+.meter{height:10px;border-radius:5px;background:var(--surface-3);overflow:hidden}
+.meter > div{height:100%;border-radius:5px;background:var(--primary);transition:width .6s cubic-bezier(.2,.8,.2,1)}
+.meter.short > div{background:var(--short)}
+.hero{background:#fff;border:1px solid var(--outline);border-radius:20px;padding:16px}
+.hero .num{font-size:44px;font-weight:800;letter-spacing:-.03em;line-height:1}
+.hero .num small{font-size:22px;font-weight:700;color:var(--text-2)}
+.callout{display:flex;gap:10px;border-radius:14px;padding:12px 14px;font-size:14px;line-height:1.4}
+.callout.info{background:#E8F0FE;color:#1B3A7A}
+.callout.rule{background:var(--primary-c);color:var(--on-primary-c)}
+.callout.warn{background:var(--wait-c);color:#5C3A00}
+.callout.priv{background:var(--surface-2);color:var(--text-2)}
+.callout svg{flex:none;margin-top:1px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:13px;font-weight:650;color:var(--text-2);margin:0 0 6px 2px}
+.input{width:100%;height:50px;border:1.5px solid var(--outline-2);border-radius:12px;padding:0 14px;background:#fff;font-size:16px}
+textarea.input{height:76px;padding:12px 14px;resize:none}
+.input:focus{border-color:var(--primary);outline:none;box-shadow:0 0 0 3px var(--primary-c)}
+.two{display:flex;gap:10px}.two > *{flex:1}
+.seg{display:flex;background:var(--surface-3);border-radius:12px;padding:3px;gap:3px}
+.seg button{flex:1;height:42px;border-radius:10px;font-weight:650;font-size:14.5px;color:var(--text-2)}
+.seg button.on{background:#fff;color:var(--text);box-shadow:0 1px 2px rgba(0,0,0,.12)}
+.stepper{display:flex;align-items:center;border:1.5px solid var(--outline-2);border-radius:12px;height:50px;background:#fff}
+.stepper button{width:50px;height:100%;font-size:22px;color:var(--primary);font-weight:700}
+.stepper span{flex:1;text-align:center;font-weight:700;font-size:17px}
+.radio{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1.5px solid var(--outline);border-radius:12px;margin-bottom:8px;background:#fff;width:100%;text-align:left}
+.radio.on{border-color:var(--primary);background:#F3FAF8}
+.radio .rdot{width:22px;height:22px;border-radius:11px;border:2px solid var(--outline-2);flex:none;margin-top:1px;display:grid;place-items:center}
+.radio.on .rdot{border-color:var(--primary)}
+.radio.on .rdot::after{content:"";width:11px;height:11px;border-radius:6px;background:var(--primary)}
+.radio b{display:block;font-size:15px}
+.radio span{font-size:13px;color:var(--text-2)}
+.check{width:24px;height:24px;border-radius:7px;border:2px solid var(--outline-2);display:grid;place-items:center;flex:none;background:#fff}
+.check.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.skill{display:flex;gap:6px}
+.skill button{flex:1;height:46px;border-radius:12px;border:1.5px solid var(--outline-2);font-weight:700;background:#fff}
+.skill button.on{background:var(--primary);border-color:var(--primary);color:#fff}
+.dots{display:inline-flex;gap:4px;vertical-align:middle}
+.dots i{width:10px;height:10px;border-radius:5px;background:var(--surface-3)}
+.dots i.on{background:var(--primary)}
+.center{text-align:center}
+.big-ok{width:88px;height:88px;border-radius:44px;display:grid;place-items:center;margin:28px auto 18px;background:var(--in-c);color:var(--in);animation:pop .5s}
+.big-ok.neutral{background:var(--surface-3);color:var(--text-2)}
+.title-xl{font-size:26px;font-weight:800;letter-spacing:-.02em;line-height:1.15}
+.kv{display:grid;grid-template-columns:24px 1fr;gap:10px 10px;align-items:center;font-size:15px}
+.kv svg{color:var(--text-2)}
+.divider{height:1px;background:var(--surface-3);margin:12px 0}
+.link{color:var(--primary);font-weight:650}
+.pulse{width:10px;height:10px;border-radius:5px;background:var(--primary);display:inline-block;animation:pl 1.2s infinite}
+@keyframes pl{0%{box-shadow:0 0 0 0 rgba(15,107,92,.5)}100%{box-shadow:0 0 0 10px rgba(15,107,92,0)}}
+.fade{animation:fd .25s ease}
+@keyframes fd{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+
+/* notification banner */
+.notif{position:absolute;left:10px;right:10px;top:50px;z-index:30;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);border-radius:22px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.18);display:flex;gap:12px;align-items:center;text-align:left;animation:drop .4s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes drop{from{transform:translateY(-120%)}to{transform:none}}
+.notif .appic{width:38px;height:38px;border-radius:10px;background:var(--primary);display:grid;place-items:center;color:#fff;flex:none}
+.notif b{font-size:14px;display:block}
+.notif span{font-size:13.5px;color:var(--text-2)}
+/* snackbar */
+.snack{position:absolute;left:14px;right:14px;bottom:96px;z-index:40;background:#22302B;color:#fff;border-radius:14px;padding:12px 14px 12px 16px;display:flex;align-items:center;gap:10px;font-size:14.5px;box-shadow:0 8px 24px rgba(0,0,0,.25);animation:fd .25s}
+.snack .grow{flex:1}
+.snack button{color:#9FE3D2;font-weight:700;padding:6px 8px}
+/* bottom sheet */
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.35);z-index:50;display:flex;align-items:flex-end;animation:fdin .2s}
+@keyframes fdin{from{opacity:0}to{opacity:1}}
+.sheet{background:var(--surface);width:100%;border-radius:26px 26px 0 0;padding:10px 16px 28px;animation:up .25s cubic-bezier(.2,.9,.3,1)}
+@keyframes up{from{transform:translateY(100%)}to{transform:none}}
+.sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--outline-2);margin:2px auto 12px}
+.sheet h3{font-size:19px;margin-bottom:12px}
+
+/* chat */
+.chat{background:#ECE5DD;flex:1;overflow:auto;padding:12px 12px 20px}
+.chathead{background:#075E54;color:#fff;display:flex;align-items:center;gap:10px;padding:6px 12px 10px;flex:none}
+.chathead .avatar{background:#cfd8dc;color:#37474f}
+.bubble{max-width:82%;background:#fff;border-radius:12px;padding:7px 10px 6px;font-size:14.5px;line-height:1.35;margin-bottom:6px;box-shadow:0 1px 1px rgba(0,0,0,.08)}
+.bubble.me{background:#DCF8C6;margin-left:auto}
+.bubble .who{font-size:12.5px;font-weight:700;color:#C2185B;margin-bottom:2px}
+.bubble .t{font-size:11px;color:#8a8a8a;text-align:right;margin-top:2px}
+.rc-card{border-radius:10px;overflow:hidden;border:1px solid #d9e3df;margin:4px 0 2px;background:#fff}
+.rc-card .top{background:var(--primary);color:#fff;padding:8px 10px;font-size:12px;font-weight:700;display:flex;gap:6px;align-items:center}
+.rc-card .body{padding:9px 10px}
+.rc-card .body b{font-size:15px}
+.rc-card .btns{display:flex;border-top:1px solid #e3e9e6}
+.rc-card .btns button{flex:1;padding:10px 0;font-weight:700;font-size:14px;color:var(--primary)}
+.rc-card .btns button + button{border-left:1px solid #e3e9e6;color:var(--out)}
+
+/* annotation labels */
+.annotate [data-ann]{position:relative;outline:2px dashed #E0332B !important;outline-offset:2px}
+.annotate [data-ann]::after{content:attr(data-ann);position:absolute;top:-11px;left:-11px;min-width:22px;height:22px;padding:0 5px;border-radius:11px;background:#E0332B;color:#fff;font:700 12px/22px var(--font);text-align:center;z-index:60;box-shadow:0 1px 3px rgba(0,0,0,.3);pointer-events:none}
+
+/* mobile: phone fills the screen, guide becomes a sheet */
+.fab{display:none}
+@media (max-width:820px){
+  body{background:var(--surface)}
+  .stage{padding:0;display:block}
+  .phone{width:100%;height:100dvh;border-radius:0;padding:0;box-shadow:none;background:var(--surface)}
+  .screen{border-radius:0}
+  .statusbar{display:none}
+  .notif{top:10px}
+  .guide{display:none;position:fixed;inset:auto 0 0 0;width:100%;max-height:80dvh;border-radius:22px 22px 0 0;z-index:100;box-shadow:0 -10px 40px rgba(0,0,0,.25)}
+  .guide.open{display:block}
+  .fab{display:flex;position:fixed;right:12px;top:10px;z-index:90;background:#22302B;color:#fff;border-radius:18px;height:34px;padding:0 12px;align-items:center;gap:6px;font-size:13px;font-weight:700;opacity:.88}
+}
+</style>
+</head>
+<body>
+<div class="stage">
+  <aside class="guide" id="guide" aria-label="Prototype guide"></aside>
+  <div class="phone"><div class="screen" id="screen">
+    <div class="statusbar"><span id="clock">5:07</span><div class="island"></div><span class="sys">
+      <svg width="18" height="12" viewBox="0 0 18 12"><rect x="0" y="8" width="3" height="4" rx="1" fill="currentColor"/><rect x="5" y="5" width="3" height="7" rx="1" fill="currentColor"/><rect x="10" y="2.5" width="3" height="9.5" rx="1" fill="currentColor"/><rect x="15" y="0" width="3" height="12" rx="1" fill="currentColor"/></svg>
+      <svg width="26" height="12" viewBox="0 0 26 12"><rect x=".5" y=".5" width="22" height="11" rx="3" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="16" height="8" rx="2" fill="currentColor"/><rect x="24" y="4" width="1.5" height="4" rx=".7" fill="currentColor" opacity=".4"/></svg></span></div>
+    <div class="view" id="view"></div>
+  </div></div>
+</div>
+<button class="fab" id="fab" aria-controls="guide">☰ Tasks</button>
+
+<script>
+/* =========================================================
+   Rollcall hi-fi prototype — Team 17, SFWRENG 4HC3 M4
+   Screen IDs follow the M3 low-fidelity prototype:
+   O = organizer app, P = player (opened from link), B = backup (from link)
+   ========================================================= */
+
+const I = { // icons (24px, stroke)
+  back:'<path d="M15 5l-7 7 7 7"/>', plus:'<path d="M12 5v14M5 12h14"/>', check:'<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  x:'<path d="M6 6l12 12M18 6L6 18"/>', clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+  list:'<path d="M8 7h11M8 12h11M8 17h11"/><circle cx="4" cy="7" r=".6"/><circle cx="4" cy="12" r=".6"/><circle cx="4" cy="17" r=".6"/>',
+  games:'<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  bench:'<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.2c2.4.1 4 1.7 4.5 4.3"/>',
+  me:'<circle cx="12" cy="8.5" r="3.6"/><path d="M4.5 20c.8-3.8 3.7-6 7.5-6s6.7 2.2 7.5 6"/>',
+  share:'<path d="M12 15V4M7.5 8.5L12 4l4.5 4.5M5 13v5.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V13"/>',
+  bell:'<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+  pin:'<path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>',
+  cal:'<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
+  money:'<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/>',
+  users:'<circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><path d="M15.5 5.3a3 3 0 0 1 0 5.4M17.5 14.4c1.7.6 2.7 2.2 3 4.6"/>',
+  copy:'<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+  lock:'<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/>',
+  alert:'<path d="M12 4l9 16H3z"/><path d="M12 10v4.5M12 17.5v.3"/>',
+  undo:'<path d="M9 7L4.5 11.5 9 16"/><path d="M4.5 11.5H15a5 5 0 0 1 0 10h-3"/>',
+  chat:'<path d="M4 18.5l1.2-3.6A7.5 7.5 0 1 1 8.6 18z"/>', msg:'<rect x="3" y="5" width="18" height="13" rx="3"/><path d="M8 21l3-3"/>',
+  up:'<path d="M7 14l5-5 5 5"/>', down:'<path d="M7 10l5 5 5-5"/>', chev:'<path d="M9 6l6 6-6 6"/>',
+  ball:'<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5v17M6 6c3 3 3 9 0 12M18 6c-3 3-3 9 0 12"/>',
+  send:'<path d="M4 12l16-8-6 16-2.5-6.5z"/><path d="M11.5 13.5L20 4"/>', star:'<path d="M12 4l2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z"/>',
+  edit:'<path d="M4 20h4l10.5-10.5-4-4L4 16z"/><path d="M13.5 6.5l4 4"/>', cash:'<rect x="2.5" y="6" width="19" height="12" rx="2.5"/><circle cx="12" cy="12" r="2.6"/>'
+};
+const ic = (n, s=22, w=2) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
+const initials = n => n.split(' ').map(p=>p[0]).join('').slice(0,2).toUpperCase();
+const AV_COL = ['#D3EEE7','#FDE5D7','#E8E0F8','#DCEBFB','#FCEFD6','#E2F1DA','#F9E0EA'];
+const avatar = (n, cls='') => { const c = AV_COL[[...n].reduce((a,ch)=>a+ch.charCodeAt(0),0)%AV_COL.length]; return `<div class="avatar ${cls}" style="background:${c};color:#2b3a34">${initials(n)}</div>`; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const listNames = (arr, max=3) => arr.length <= max ? arr.join(', ') : arr.slice(0,max).join(', ') + ` +${arr.length-max}`;
+const joinAnd = a => a.length<2 ? a.join('') : a.slice(0,-1).join(', ') + ' and ' + a[a.length-1];
+
+/* ---------- labels used for the report (shown with "Show labels") ---------- */
+const ANN = {
+  O1:['Dropout notification: tells Jordan right away and opens the game (HTA 1.1)','SHORT / FULL flag on each game, coloured and written out','Headcount on the card: "9 of 10 going"','Paid games show payments at a glance','New game','Bottom navigation: Games, Bench, Me'],
+  O2:['Players needed (sets the SHORT flag)','Free or paid; paid reveals price per player or total to split','Rule for open spots, chosen once per game','Reminder to players who haven\'t replied','Create & share in one step'],
+  O3:['Preview of the card exactly as it will look in the chat','Share straight into the group chat app','Copy link for any other app'],
+  CHAT:['Rollcall card inside the existing group chat','Players answer from the card, no install or account'],
+  O4:['Headcount meter with SHORT flag','One-line summary of what needs attention','In / Out / No reply / Waitlist grouped, each with icon, colour and count','Remind non-responders only','Fill open spot appears exactly where the shortfall is shown','Share update to chat'],
+  O5:['Waitlist is offered first','Saved bench, pre-ticked, with each person\'s attendance record','Friends suggested by players, with who invited them','Who gets the spot (rule), changeable here','NEW: plain-language summary of who gets the offer and the rule','Send button names how many people'],
+  O6:['Rule repeated while waiting','Live status for each person (delivered, seen, declined)','Fallback: what happens if nobody accepts by a set time','Also post in group chat / cancel'],
+  O7:['Confirmation of who took the spot','Everyone else already told automatically','Undo for 5 minutes'],
+  O8:['Who invited them and how long they\'ve played together','Self-rated skill (1–5) and note','Approve adds them to the offer'],
+  O9:['Bench in Jordan\'s order, reused for every game','Attendance record per person','Reorder with arrows','Add someone'],
+  O10:['Paid meter with dollar total','Players who say they\'ve sent it, with a one-tap Confirm','Not paid yet, with the next automatic reminder','Reminder setting: private or shared list','Record a cash payment'],
+  P1:['Opened from the chat link in any browser, no account','Game details and who\'s going','Player\'s current answer','In / Can\'t make it, one tap each'],
+  P2:['Confirmation that Jordan was told, with undo','Ask to suggest a friend for the spot'],
+  P3:['Friend\'s name and phone','Self-rated skill 1–5 with plain-language ends','Optional note for Jordan','Sends to Jordan to approve'],
+  P4:['Player\'s share and why','e-Transfer address with copy button','Privacy note: only you and Jordan see this','I\'ve sent it / I\'ll pay cash'],
+  P5:['Confirmation, reminders stopped','Undo'],
+  B1:['What, when, where and cost on one screen','Rule: first to accept gets it','Take the spot / Not this time'],
+  B2:['Confirmation','Add to calendar'],
+  B3:['Polite "already filled" with first dibs next time']
+};
+const SCREEN_NAMES = {O1:'O1 · Home: My games',O2:'O2 · Create game',O3:'O3 · Share to group chat',CHAT:'Group chat card',O4:'O4 · Game (organizer)',O5:'O5 · Fill open spot',O6:'O6 · Waiting for a taker',O7:'O7 · Spot filled',O8:'O8 · Review a suggested friend',O9:'O9 · Bench',O10:'O10 · Payments',ME:'Me (settings)',P1:'P1 · Player: game link',P2:'P2 · Player: dropped out',P3:'P3 · Player: suggest a friend',P3S:'P3 · Player: friend sent',P4:'P4 · Player: pay your share',P5:'P5 · Player: payment sent',B1:'B1 · Backup: spot offer',B2:'B2 · Backup: got the spot',B3:'B3 · Backup: too late'};
+const WHO = s => s.startsWith('O')||s==='ME' ? 'Jordan (organizer, in the Rollcall app)' : s==='CHAT' ? 'Jordan\'s phone: the existing group chat' :
+  s.startsWith('P4')||s.startsWith('P5') ? 'Mike (player, opened the link in his browser)' : s.startsWith('P') ? 'Dev (player, opened the link in his browser)' :
+  s==='B3' ? 'Priya (backup, opened the offer link)' : 'Sam (backup, opened the offer link)';
+
+/* ---------- state ---------- */
+const THU_IN = ['Jordan','Mike','Roy','Kofi','Lena','Omar','Zoe','Tom','Ali'];
+function fresh(preset='A'){
+  const s = {
+    clock:'5:07',
+    thu:{name:'Thursday Run',day:'Thu, Dec 10',when:'Tonight · 7:30–9:30 pm',time:'7:30–9:30 pm',place:'Westdale Gym, 1 Main St W',need:10,
+      in:[...THU_IN], out:[{n:'Dev',t:'Today, 5:05 pm'},{n:'Chris',t:'Mon'}], noreply:['Nick'], waitlist:[], hl:null, rule:'first', reminded:false},
+    sat:{name:'Saturday Gym Night',day:'Sat, Dec 12',time:'8:00–10:00 pm',place:'Westdale Gym',need:10,price:12,total:120,
+      in:['Jordan','Mike','Roy','Kofi','Lena','Omar','Zoe','Tom','Ali','Dev'],
+      pay:{Jordan:'paid',Roy:'paid',Kofi:'paid',Omar:'paid',Zoe:'paid',Tom:'paid',Ali:'paid',Mike:'sent',Dev:'unpaid',Lena:'unpaid'},
+      how:{}, sentAt:{Mike:'8:14 pm'}, remind:'private', hl:null},
+    bench:[{n:'Sam',rec:'Came 9 of last 10',tick:true},{n:'Priya',rec:'Came 6 of last 8',tick:true},{n:'Alex',rec:'Came 4 of last 6',tick:true},{n:'Marcus',rec:'Came 2 of last 5',tick:false,note:'Usually not free Thursdays'}],
+    sugg:[{n:'Ray',by:'Dev',years:'3 years',skill:3,note:'My coworker, plays in a Thursday rec league.',phone:'905-555-0147',status:'pending',tick:false}],
+    offer:null, notif:true, extra:[], defaultRule:'first'
+  };
+  if(preset==='B'){ // Dev is still in; he is about to drop out
+    s.thu.in.push('Dev'); s.thu.out=[{n:'Chris',t:'Mon'}]; s.sugg=[]; s.notif=false;
+  }
+  if(preset==='quiet') s.notif=false;
+  return s;
+}
+let S = fresh('A');
+let cur = 'O1', hist = [], timers = [], annotate = false, sheet = null, snack = null, form = {};
+const game = () => S.thu;
+
+/* ---------- helpers ---------- */
+const $view = document.getElementById('view');
+function go(id, push=true){ if(push && cur!==id) hist.push(cur); cur=id; sheet=null; render(true); }
+function back(){ if(hist.length){ cur = hist.pop(); sheet=null; render(true);} }
+function clearTimers(){ timers.forEach(clearTimeout); timers=[]; }
+function toast(msg, undo){ snack = {msg, undo}; render(); clearTimeout(toast.t); toast.t = setTimeout(()=>{snack=null; render();}, 5000); }
+function appbar(title, opts={}){
+  return `<div class="appbar">${opts.back!==false?`<button class="iconbtn" data-a="back" aria-label="Back">${ic('back')}</button>`:''}<h2 class="${opts.big?'big':''}">${title}</h2>${opts.right||''}</div>`;
+}
+function urlbar(path){ return `<div class="urlbar">${ic('lock',14)} rollcall.app/${path}<small>no app needed</small></div>`; }
+function navbar(on){
+  const t = (id,label,icon)=>`<button class="${on===id?'on':''}" data-go="${id}" aria-current="${on===id?'page':'false'}"><span class="pill">${ic(icon,22)}</span>${label}</button>`;
+  return `<nav class="navbar" ${A('O1',6)}>${t('O1','Games','games')}${t('O9','Bench','bench')}${t('ME','Me','me')}</nav>`;
+}
+function A(scr,n){ return `data-ann="${n}" title="${esc(ANN[scr]?.[n-1]||'')}"`; }
+function meter(n, need){ const pct = Math.min(100, n/need*100); return `<div class="meter ${n<need?'short':''}" role="progressbar" aria-valuenow="${n}" aria-valuemax="${need}"><div style="width:${pct}%"></div></div>`; }
+
+/* ---------- screens ---------- */
+const V = {};
+
+V.O1 = () => {
+  const g = game(), n = g.in.length, short = g.need - n;
+  const sat = S.sat, paid = Object.values(sat.pay).filter(v=>v==='paid').length;
+  const extra = S.extra.map(e=>`<button class="card" style="width:100%;text-align:left;display:block" data-a="toast" data-msg="This new game has no replies yet. Players answer from the chat link.">
+      <div class="row"><b style="flex:1;font-size:17px">${esc(e.name)}</b><span class="chip neutral">${ic('clock',14)} No replies yet</span></div>
+      <div class="muted small" style="margin-top:4px">${esc(e.day)} · ${esc(e.time)} · ${esc(e.place)}</div>
+      <div class="tiny" style="margin-top:8px">0 of ${e.need} going · shared to group chat</div></button>`).join('');
+  return `
+  ${S.notif && short>0 ? `<button class="notif" data-a="openNotif" ${A('O1',1)}><div class="appic">${ic('users',22)}</div><div style="flex:1"><b>Rollcall · Thursday Run</b><span>Dev can't make it tonight. You're at 9 of 10 — tap to fill the spot.</span></div><span class="tiny">now</span></button>`:''}
+  <div class="appbar"><h2 class="big">My games</h2><button class="btn tonal small" data-go="O2" ${A('O1',5)}>${ic('plus',18)} New game</button></div>
+  <div class="content">
+    <div class="sec-h" style="margin-top:6px">Coming up</div>
+    <button class="card" style="width:100%;text-align:left;display:block;${short>0?'border-color:#F2B79B;box-shadow:0 0 0 1px #F2B79B':''}" data-go="O4">
+      <div class="row"><b style="flex:1;font-size:17px">${g.name}</b>
+      ${short>0?`<span class="chip short" ${A('O1',2)}>${ic('alert',14)} SHORT ${short}</span>`:`<span class="chip full">${ic('check',14)} FULL</span>`}</div>
+      <div class="muted small" style="margin-top:4px">${g.when} · Westdale Gym · Free</div>
+      <div style="margin-top:12px" ${A('O1',3)}>${meter(n,g.need)}<div class="row small" style="margin-top:6px"><b>${n} of ${g.need} going</b><span class="muted" style="margin-left:auto">${g.noreply.length?g.noreply.length+' hasn\'t replied':'everyone replied'}</span></div></div>
+    </button>
+    <button class="card" style="width:100%;text-align:left;display:block" data-go="O10">
+      <div class="row"><b style="flex:1;font-size:17px">${sat.name}</b><span class="chip full">${ic('check',14)} FULL</span></div>
+      <div class="muted small" style="margin-top:4px">${sat.day} · 8:00 pm · Westdale Gym · $12 each</div>
+      <div class="row small" style="margin-top:12px" ${A('O1',4)}><span class="badge-ic ${paid===10?'in':'wait'}">${ic('money',16)}</span><b>Paid ${paid} of 10</b><span class="muted">· $${paid*sat.price} of $${sat.total}</span><span style="margin-left:auto" class="link">Payments ›</span></div>
+    </button>
+    ${extra}
+    <p class="tiny center" style="margin-top:18px">Games that need attention show a flag, so you don't have to read the group chat.</p>
+  </div>${navbar('O1')}`;
+};
+
+V.O2 = () => {
+  const f = form;
+  return `${appbar('New game')}
+  <div class="content">
+    <div class="field"><label for="gname">Name</label><input class="input" id="gname" data-f="name" value="${esc(f.name)}" placeholder="e.g. Thursday Run"></div>
+    <div class="two"><div class="field"><label>Date</label><input class="input" data-f="day" value="${esc(f.day)}"></div><div class="field"><label>Time</label><input class="input" data-f="time" value="${esc(f.time)}"></div></div>
+    <div class="field"><label>Where</label><input class="input" data-f="place" value="${esc(f.place)}"></div>
+    <div class="field" ${A('O2',1)}><label>Players needed</label><div class="stepper"><button data-a="need" data-d="-1" aria-label="Fewer">−</button><span>${f.need}</span><button data-a="need" data-d="1" aria-label="More">+</button></div></div>
+    <div class="field" ${A('O2',2)}><label>Cost</label><div class="seg"><button class="${!f.paid?'on':''}" data-a="paid" data-v="0">Free</button><button class="${f.paid?'on':''}" data-a="paid" data-v="1">Paid</button></div>
+      ${f.paid?`<div class="seg" style="margin-top:8px"><button class="${f.split==='each'?'on':''}" data-a="split" data-v="each">$ per player</button><button class="${f.split==='total'?'on':''}" data-a="split" data-v="total">Total to split</button></div>
+      <input class="input" style="margin-top:8px" data-f="amount" value="${esc(f.amount)}" placeholder="${f.split==='each'?'$12':'$120'}"><div class="tiny" style="margin:6px 2px 0">${f.split==='total'?'Rollcall divides the total by everyone who is In.':'Players see their share and your e-Transfer address.'}</div>`:''}</div>
+    <div class="field" ${A('O2',3)}><label>Who gets an open spot?</label>
+      <button class="radio ${f.rule==='first'?'on':''}" data-a="rule" data-v="first"><span class="rdot"></span><span><b>First to accept</b><span>Everyone you pick gets the offer at once. Most organizers do this.</span></span></button>
+      <button class="radio ${f.rule==='order'?'on':''}" data-a="rule" data-v="order"><span class="rdot"></span><span><b>My bench order</b><span>Offer goes to one person at a time, 10 minutes each.</span></span></button></div>
+    <div class="field" ${A('O2',4)}><label>Remind people who haven't replied</label>
+      <select class="input" data-f="remind"><option>24 hours before</option><option>Morning of the game</option><option>3 hours before</option><option>Don't remind</option></select></div>
+  </div>
+  <div class="actions"><button class="btn primary" data-a="create" ${A('O2',5)}>${ic('share',20)} Create & share to chat</button></div>`;
+};
+
+V.O3 = () => {
+  const e = S.extra[S.extra.length-1] || {name:'Thursday Run',day:'Thu, Dec 17',time:'7:30 pm',place:'Westdale Gym',need:10,paid:false};
+  return `${appbar('Share '+esc(e.name))}
+  <div class="content">
+    <p class="muted" style="margin:0 2px 10px">This is how it will look in your group chat:</p>
+    <div style="background:#ECE5DD;border-radius:16px;padding:14px" ${A('O3',1)}>${chatCard(e, 0)}</div>
+    <div class="callout info" style="margin-top:14px">${ic('info',20)}<span>Players tap the card to say they're in. No app or account needed.</span></div>
+  </div>
+  <div class="actions">
+    <button class="btn primary" data-a="shareWA" ${A('O3',2)}>${ic('chat',20)} Share to WhatsApp</button>
+    <div class="two"><button class="btn outline" data-a="toast" data-msg="Opens Messages with the link filled in.">${ic('msg',20)} Messages</button>
+    <button class="btn outline" data-a="copy" ${A('O3',3)}>${ic('copy',20)} Copy link</button></div>
+    <button class="btn" data-a="doneShare" style="height:40px">Done</button>
+  </div>`;
+};
+
+function chatCard(g, n){
+  return `<div class="rc-card"><div class="top">${ic('users',16)} Rollcall</div><div class="body"><b>${esc(g.name)}</b><div class="small muted">${esc(g.day)} · ${esc(g.time)} · ${esc(g.place.split(',')[0])}${g.paid?' · $'+(g.amount||12):' · Free'}</div>
+  <div style="margin-top:8px">${meter(n,g.need)}</div><div class="tiny" style="margin-top:4px">${n} of ${g.need} going</div></div>
+  <div class="btns"><button data-a="cardIn">I'm in</button><button data-a="cardOut">Can't make it</button></div></div>`;
+}
+
+V.CHAT = () => {
+  const g = game(); const full = g.in.length >= g.need;
+  return `<div class="chathead"><button class="iconbtn" data-a="back" aria-label="Back" style="color:#fff">${ic('back')}</button>
+    <div class="avatar" style="width:36px;height:36px">TH</div><div style="flex:1"><b>Thursday Hoops</b><div style="font-size:12px;opacity:.8">Mike, Roy, Kofi, Lena, +16</div></div></div>
+  <div class="chat">
+    <div class="bubble me" ${A('CHAT',1)}>${chatCard({...g, day:'Thu, Dec 10', time:'7:30 pm', paid:false}, g.in.length)}<div class="t">Mon 8:02 pm ✓✓</div></div>
+    <div class="bubble"><div class="who">Mike</div>tapped I'm in 👍<div class="t">Mon 8:05 pm</div></div>
+    <div class="bubble"><div class="who" style="color:#1565C0">Kofi</div>in for thursday<div class="t">Mon 8:31 pm</div></div>
+    ${full?`<div class="bubble me"><div class="rc-card"><div class="top">${ic('check',16)} Rollcall · update</div><div class="body"><b>Thursday Run is full · 10/10</b><div class="small muted">Sam took the open spot. See you at 7:30!</div></div></div><div class="t">5:17 pm ✓✓</div></div>`:''}
+    <p class="tiny center" style="margin-top:14px" ${A('CHAT',2)}>The card updates itself as people answer, so the chat doesn't fill up with "I'm in" messages.</p>
+  </div>`;
+};
+
+V.O4 = () => {
+  const g = game(), n = g.in.length, short = g.need-n;
+  const chips = arr => `<div class="names">${arr.map(x=>`<span class="name-chip ${g.hl===x?'hl':''}"><span class="dot">${initials(x)}</span>${x}${g.hl===x?' <span class="chip new" style="height:20px;font-size:11px">NEW</span>':''}</span>`).join('')}</div>`;
+  const att = short>0 ? `${short} spot open${g.noreply.length?` · ${joinAnd(g.noreply)} hasn't replied`:''}` : (g.noreply.length?`Full · ${joinAnd(g.noreply)} hasn't replied`:'Full · everyone has replied');
+  return `${appbar(g.name,{right:`<button class="iconbtn" data-a="toast" data-msg="Edit game details (not part of this prototype's task flows)." aria-label="Edit">${ic('edit')}</button>`})}
+  <div class="content">
+    <div class="muted small" style="margin:-6px 2px 12px">${g.when} · ${g.place}</div>
+    <div class="hero" ${A('O4',1)}>
+      <div class="row" style="align-items:flex-end"><div class="num">${n}<small> / ${g.need}</small></div><div style="flex:1"></div>
+      ${short>0?`<span class="chip short">${ic('alert',14)} SHORT ${short}</span>`:`<span class="chip full">${ic('check',14)} FULL</span>`}</div>
+      <div style="margin:12px 0 8px">${meter(n,g.need)}</div>
+      <div class="small" style="font-weight:600;color:${short>0?'var(--short)':'var(--in)'}" ${A('O4',2)}>${att}</div>
+    </div>
+    <div ${A('O4',3)}>
+    <div class="group"><div class="gh"><span class="badge-ic in">${ic('check',16,2.5)}</span><b>In</b><span class="n" style="color:var(--in)">${n}</span></div>${chips(g.in)}</div>
+    <div class="group"><div class="gh"><span class="badge-ic out">${ic('x',16,2.5)}</span><b>Can't make it</b><span class="n" style="color:var(--out)">${g.out.length}</span></div>
+      <div class="list">${g.out.map(o=>`<div class="item" style="padding:6px 2px">${avatar(o.n)}<div class="grow"><div class="name">${o.n}</div></div><span class="tiny">${o.t}</span></div>`).join('')}</div></div>
+    <div class="group"><div class="gh"><span class="badge-ic wait">${ic('clock',16,2.5)}</span><b>No reply</b><span class="n" style="color:var(--wait)">${g.noreply.length}</span></div>
+      ${g.noreply.length?`<div class="row">${avatar(g.noreply[0])}<div style="flex:1"><div class="name" style="font-weight:600">${g.noreply.join(', ')}</div><div class="tiny">${g.reminded?'Reminder sent just now':'Auto-reminder went out this morning'}</div></div>
+      <button class="btn ${g.reminded?'outline':'tonal'} small" data-a="remind" ${g.reminded?'disabled':''} ${A('O4',4)}>${g.reminded?ic('check',16)+' Sent':ic('bell',16)+' Remind'}</button></div>`:'<div class="tiny">Everyone has answered.</div>'}</div>
+    <div class="group"><div class="gh"><span class="badge-ic list">${ic('list',16,2.5)}</span><b>Waitlist</b><span class="n muted">${g.waitlist.length}</span></div><div class="tiny">Nobody is waiting. Extra people who tap In after it's full go here.</div></div>
+    </div>
+  </div>
+  <div class="actions">
+    ${short>0?`<button class="btn primary" data-go="O5" ${A('O4',5)}>${ic('users',20)} Fill open spot</button>`:''}
+    <button class="btn outline" data-a="shareUpdate" ${A('O4',6)}>${ic('share',20)} Share update to chat</button>
+  </div>`;
+};
+
+function offerTargets(){
+  const t = S.bench.filter(b=>b.tick).map(b=>b.n);
+  S.sugg.filter(s=>s.status==='approved' && s.tick).forEach(s=>t.push(s.n));
+  return t;
+}
+V.O5 = () => {
+  const g = game(), t = offerTargets(), first = g.rule==='first';
+  return `${appbar('Fill 1 open spot')}
+  <div class="content">
+    <div class="muted small" style="margin:-6px 2px 4px">${g.name} · ${g.when}</div>
+    <div class="sec" ${A('O5',1)}><div class="sec-h">${ic('list',16)} Waitlist<span class="count">0</span></div><div class="card tiny" style="padding:10px 14px">No one is on the waitlist, so the offer goes to your bench.</div></div>
+    <div class="sec" ${A('O5',2)}><div class="sec-h">${ic('bench',16)} Your bench<span class="count">${S.bench.filter(b=>b.tick).length} selected</span></div>
+      <div class="card list" style="padding:2px 14px">${S.bench.map((b,i)=>`<button class="item" style="width:100%;text-align:left" data-a="tickBench" data-i="${i}" role="checkbox" aria-checked="${b.tick}">
+        <span class="check ${b.tick?'on':''}">${b.tick?ic('check',16,3):''}</span>${avatar(b.n)}<span class="grow"><span class="name" style="display:block">${b.n}</span><span class="tiny">${b.rec}${b.note?' · '+b.note:''}</span></span></button>`).join('')}</div></div>
+    <div class="sec" ${A('O5',3)}><div class="sec-h">${ic('users',16)} Suggested by players<span class="count">${S.sugg.length}</span></div>
+      ${S.sugg.length?`<div class="card list" style="padding:2px 14px">${S.sugg.map((s,i)=>`<div class="item">
+        ${s.status==='approved'?`<button data-a="tickSugg" data-i="${i}" class="check ${s.tick?'on':''}" role="checkbox" aria-checked="${s.tick}" aria-label="Include ${s.n}">${s.tick?ic('check',16,3):''}</button>`:''}
+        ${avatar(s.n)}<div class="grow"><div class="name">${s.n}</div><div class="tiny">Invited by ${s.by} · skill ${s.skill} of 5${s.status==='approved'?' · approved':''}</div></div>
+        ${s.status==='pending'?`<button class="btn tonal small" data-a="review" data-i="${i}">Review</button>`:s.status==='declined'?'<span class="tiny">Not this time</span>':''}</div>`).join('')}</div>`
+      :`<div class="card tiny" style="padding:10px 14px">When a player drops out, they can suggest a friend. Suggestions show up here.</div>`}</div>
+    <div class="sec" ${A('O5',4)}><div class="sec-h">Who gets the spot</div>
+      <div class="seg"><button class="${first?'on':''}" data-a="o5rule" data-v="first">First to accept</button><button class="${!first?'on':''}" data-a="o5rule" data-v="order">My bench order</button></div></div>
+  </div>
+  <div class="actions">
+    <div class="callout rule" ${A('O5',5)}>${ic('info',20)}<span>${t.length?`<b>${joinAnd(t)}</b> will get this offer. ${first?'The first to accept gets the spot, and everyone else is told it\'s filled.':'It goes to them one at a time in this order, 10 minutes each.'}`:'Pick at least one person to send the offer to.'}</span></div>
+    <button class="btn primary" data-a="sendOffer" ${t.length?'':'disabled'} ${A('O5',6)}>${ic('send',20)} Send to ${t.length} ${t.length===1?'person':'people'}</button>
+  </div>`;
+};
+
+V.O6 = () => {
+  const o = S.offer; if(!o) return V.O4();
+  const lab = {delivered:['Delivered','muted'],seen:['Seen','status wait'],declined:['Declined','status out'],accepted:['Took the spot','status in']};
+  return `${appbar('Offer sent')}
+  <div class="content">
+    <div class="hero center" style="padding:20px 16px"><div class="row" style="justify-content:center;gap:10px"><span class="pulse"></span><b style="font-size:18px">Waiting for someone to accept</b></div>
+      <div class="muted small" style="margin-top:6px">Sent to ${o.to.length} people at ${o.at}</div></div>
+    <div class="callout rule" style="margin-top:12px" ${A('O6',1)}>${ic('info',20)}<span>${o.rule==='first'?'The first to accept gets the spot. You don\'t need to pick anyone or tell the others.':'Going one at a time in your bench order, 10 minutes each.'}</span></div>
+    <div class="sec" ${A('O6',2)}><div class="sec-h">Who's seen it</div><div class="card list" style="padding:2px 14px">
+      ${o.to.map(n=>{const st=o.st[n]; const [t,c]=lab[st]; return `<div class="item">${avatar(n)}<div class="grow"><div class="name">${n}</div></div><span class="${c}" style="font-size:13px;font-weight:700">${st==='seen'?ic('clock',15):st==='declined'?ic('x',15):''} ${t}</span></div>`;}).join('')}</div></div>
+    ${o.timeout?`<div class="card fade" style="margin-top:14px;border-color:#F0C27A;background:#FFFBF2">
+      <div class="row" style="margin-bottom:8px"><span class="badge-ic wait">${ic('alert',16)}</span><b>No one has taken it yet</b></div>
+      <p class="small muted" style="margin-bottom:12px">It's ${o.timeoutAt}. What would you like to do?</p>
+      <button class="btn tonal" data-a="widen" style="margin-bottom:8px">Offer to Marcus too</button>
+      <button class="btn outline" data-a="play9">Play with 9 and tell the group</button></div>`
+    :`<div class="callout warn" style="margin-top:14px" ${A('O6',3)}>${ic('clock',20)}<span>If nobody accepts by <b>6:00 pm</b>, we'll ask whether to offer it to more people or play with 9.</span></div>`}
+  </div>
+  <div class="actions" ${A('O6',4)}>
+    <button class="btn outline" data-a="toast" data-msg="Posted to Thursday Hoops: “1 spot open tonight, tap to take it.”">${ic('chat',20)} Also post in group chat</button>
+    <button class="btn danger" data-a="cancelOffer" style="height:44px">Cancel offer</button>
+  </div>`;
+};
+
+V.O7 = () => {
+  const g = game(), o = S.offer || {to:[],filledBy:'Sam'}; const others = o.to.filter(n=>n!==o.filledBy);
+  return `${appbar('Spot filled')}
+  <div class="content center">
+    <div class="big-ok" ${A('O7',1)}>${ic('check',48,2.5)}</div>
+    <div class="title-xl">${o.filledBy} took the spot</div>
+    <p class="muted" style="margin-top:6px">at 5:16 pm · ${g.name} is full, ${g.in.length} / ${g.need}</p>
+    <div class="card" style="text-align:left;margin-top:22px" ${A('O7',2)}>
+      <div class="row"><span class="badge-ic in">${ic('check',16)}</span><span class="small">${o.filledBy} got a confirmation with the time and place.</span></div>
+      ${others.length?`<div class="divider"></div><div class="row"><span class="badge-ic list">${ic('send',15)}</span><span class="small">${joinAnd(others)} ${others.length===1?'was':'were'} told the spot is filled, and they'll be first to hear about the next one.</span></div>`:''}
+      <div class="divider"></div><div class="row"><span class="badge-ic list">${ic('chat',15)}</span><span class="small">The card in your group chat now shows 10 / 10.</span></div>
+    </div>
+  </div>
+  <div class="actions">
+    <button class="btn primary" data-a="toO4">Back to game</button>
+    <button class="btn outline" data-a="undoFill" ${A('O7',3)}>${ic('undo',20)} Undo (5 min)</button>
+  </div>`;
+};
+
+V.O8 = () => {
+  const s = S.sugg[form.sugg||0];
+  return `${appbar('Review a suggested friend')}
+  <div class="content">
+    <div class="center" style="margin-top:8px">${avatar(s.n,'lg').replace('class="avatar lg"','class="avatar lg" style="margin:0 auto"')}
+      <div class="title-xl" style="margin-top:10px">${s.n}</div><span class="chip neutral" style="margin-top:6px">New to the group</span></div>
+    <div class="card" style="margin-top:18px" ${A('O8',1)}><div class="row">${avatar(s.by)}<div><div class="tiny">Invited by</div><b>${s.by}</b> <span class="muted small">· plays with you, ${s.years}</span></div></div></div>
+    <div class="card" ${A('O8',2)}>
+      <div class="row"><span class="small muted" style="width:90px">Skill</span><span class="dots">${[1,2,3,4,5].map(i=>`<i class="${i<=s.skill?'on':''}"></i>`).join('')}</span><b class="small">${s.skill} of 5</b><span class="tiny">(self-rated)</span></div>
+      <div class="divider"></div>
+      <div class="row" style="align-items:flex-start"><span class="small muted" style="width:90px;flex:none">${s.by}'s note</span><span class="small">“${esc(s.note)}”</span></div>
+      <div class="divider"></div>
+      <div class="row"><span class="small muted" style="width:90px">Phone</span><span class="small">${s.phone}</span></div>
+    </div>
+    <div class="callout priv" style="margin-top:12px">${ic('lock',18)}<span class="small">Saying no sends ${s.n} a polite note from Rollcall. ${s.by} isn't told.</span></div>
+  </div>
+  <div class="actions">
+    <button class="btn primary" data-a="approve" ${A('O8',3)}>${ic('check',20)} Approve & add to offer</button>
+    <button class="btn outline" data-a="decline">Not this time</button>
+  </div>`;
+};
+
+V.O9 = () => `
+  <div class="appbar"><h2 class="big">My bench</h2></div>
+  <div class="content">
+    <p class="muted small" style="margin:0 2px 12px">Your go-to people when you're short. They're offered open spots in this order.</p>
+    <div class="card list" style="padding:2px 12px" ${A('O9',1)}>${S.bench.map((b,i)=>`<div class="item">
+      <b class="muted" style="width:18px">${i+1}</b>${avatar(b.n)}<div class="grow"><div class="name">${b.n}</div><div class="tiny" ${i===0?A('O9',2):''}>${b.rec}${b.note?' · '+b.note:''}</div></div>
+      <div class="row" style="gap:0" ${i===0?A('O9',3):''}><button class="iconbtn" data-a="mv" data-i="${i}" data-d="-1" aria-label="Move ${b.n} up" ${i===0?'disabled style="opacity:.25"':''}>${ic('up',20)}</button><button class="iconbtn" data-a="mv" data-i="${i}" data-d="1" aria-label="Move ${b.n} down" ${i===S.bench.length-1?'disabled style="opacity:.25"':''}>${ic('down',20)}</button></div></div>`).join('')}</div>
+    <button class="btn tonal" style="margin-top:14px" data-a="addSheet" ${A('O9',4)}>${ic('plus',20)} Add someone</button>
+    <p class="tiny center" style="margin-top:12px">Friends you approve from a player's suggestion can be saved here too.</p>
+  </div>${navbar('O9')}`;
+
+V.ME = () => `
+  <div class="appbar"><h2 class="big">Me</h2></div>
+  <div class="content">
+    <div class="card row">${avatar('Jordan Reyes')}<div><b>Jordan Reyes</b><div class="tiny">jordan.r@mail.com · e-Transfer address</div></div></div>
+    <div class="sec"><div class="sec-h">Defaults for new games</div>
+      <div class="card list" style="padding:2px 14px">
+        <div class="item"><div class="grow"><div class="name">Who gets an open spot</div><div class="tiny">First to accept</div></div>${ic('chev',18)}</div>
+        <div class="item"><div class="grow"><div class="name">Remind non-responders</div><div class="tiny">24 hours before</div></div>${ic('chev',18)}</div>
+        <div class="item"><div class="grow"><div class="name">Payment reminders</div><div class="tiny">Private, sent by Rollcall</div></div>${ic('chev',18)}</div>
+        <div class="item"><div class="grow"><div class="name">Alert me if no one takes a spot</div><div class="tiny">After 30 minutes</div></div>${ic('chev',18)}</div>
+      </div></div>
+    <p class="tiny center" style="margin-top:16px">Settings are shown for context; they aren't part of the tested task flows.</p>
+  </div>${navbar('ME')}`;
+
+V.O10 = () => {
+  const s = S.sat, names = Object.keys(s.pay);
+  const paid = names.filter(n=>s.pay[n]==='paid'), sent = names.filter(n=>s.pay[n]==='sent'), unpaid = names.filter(n=>s.pay[n]==='unpaid');
+  return `${appbar(s.name)}
+  <div class="content">
+    <div class="muted small" style="margin:-6px 2px 12px">$12 × 10 players = $120 · you paid the gym</div>
+    <div class="hero" ${A('O10',1)}><div class="row" style="align-items:flex-end"><div class="num">${paid.length}<small> / 10 paid</small></div><div style="flex:1"></div><b style="font-size:17px">$${paid.length*s.price} <span class="muted" style="font-weight:600">of $${s.total}</span></b></div>
+      <div style="margin-top:12px">${meter(paid.length,10)}</div></div>
+    <div class="group" ${A('O10',2)}><div class="gh"><span class="badge-ic wait">${ic('send',15,2.2)}</span><b>Says they've sent it</b><span class="n" style="color:var(--wait)">${sent.length}</span></div>
+      ${sent.length?`<div class="list">${sent.map(n=>`<div class="item">${avatar(n)}<div class="grow"><div class="name">${n}</div><div class="tiny">Tapped “I've sent it” · ${s.sentAt[n]||'just now'}</div></div><button class="btn primary small" data-a="confirmPay" data-n="${n}">${ic('check',16)} Confirm</button></div>`).join('')}</div>
+      <div class="tiny" style="margin-top:4px">Confirm once the e-Transfer shows up in your bank.</div>`:'<div class="tiny">Nothing to confirm right now.</div>'}</div>
+    <div class="group" ${A('O10',3)}><div class="gh"><span class="badge-ic out">${ic('clock',15,2.2)}</span><b>Not paid yet</b><span class="n" style="color:var(--out)">${unpaid.length}</span></div>
+      ${unpaid.length?`<div class="list">${unpaid.map(n=>`<div class="item" style="padding:7px 2px">${avatar(n)}<div class="grow"><div class="name">${n}</div></div><span class="tiny">${s.remind==='off'?'No reminders':'Reminder Fri, 6 pm'}</span></div>`).join('')}</div>`:'<div class="tiny">Everyone has paid. 🎉</div>'}</div>
+    <div class="group"><div class="gh"><span class="badge-ic in">${ic('check',15,2.5)}</span><b>Paid</b><span class="n" style="color:var(--in)">${paid.length}</span></div>
+      <div class="names">${paid.map(n=>`<span class="name-chip ${s.hl===n?'hl':''}"><span class="dot">${initials(n)}</span>${n}${s.how[n]==='cash'?' · cash':''}</span>`).join('')}</div></div>
+    <div class="sec" ${A('O10',4)}><div class="sec-h">Reminders for people who haven't paid</div>
+      <button class="radio ${s.remind==='private'?'on':''}" data-a="remindMode" data-v="private"><span class="rdot"></span><span><b>Private, sent by Rollcall</b><span>Each person gets a friendly note. Nobody sees anyone else's balance.</span></span></button>
+      <button class="radio ${s.remind==='shared'?'on':''}" data-a="remindMode" data-v="shared"><span class="rdot"></span><span><b>Shared paid list in the chat</b><span>Posts a ✓ list to the group chat, like a checklist.</span></span></button>
+      <button class="radio ${s.remind==='off'?'on':''}" data-a="remindMode" data-v="off"><span class="rdot"></span><span><b>Off</b><span>I'll follow up myself.</span></span></button></div>
+    <button class="btn tonal" style="margin-top:8px" data-a="cashSheet" ${A('O10',5)}>${ic('cash',20)} Record a cash payment</button>
+  </div>`;
+};
+
+/* --- player (link) screens --- */
+V.P1 = () => {
+  const g = game(), inn = g.in.includes('Dev'), n = g.in.length;
+  return `${urlbar('g/thursday-run')}
+  <div class="content" style="padding-top:8px">
+    <div class="tiny" ${A('P1',1)}>Jordan's game · shared in Thursday Hoops</div>
+    <div class="title-xl" style="margin:4px 0 14px">${g.name}</div>
+    <div class="card kv" ${A('P1',2)}>${ic('cal',20)}<span><b>${g.when}</b></span>${ic('pin',20)}<span>${g.place}</span>${ic('money',20)}<span>Free</span>${ic('users',20)}<span>${n} of ${g.need} going · ${listNames(g.in.filter(x=>x!=='Dev'),3)}</span></div>
+    <div class="card" style="margin-top:12px;${inn?'background:var(--in-c);border-color:#BFE3CE':'background:var(--out-c);border-color:#F1C4C0'}" ${A('P1',3)}>
+      <div class="row"><span class="badge-ic ${inn?'in':'out'}" style="background:#fff">${ic(inn?'check':'x',16,2.5)}</span><div><b>${inn?'You\'re in':'You\'re out'}</b><div class="small muted">${inn?'Can\'t make it anymore? Let the group know early.':'Changed your mind? Tap I\'m in.'}</div></div></div></div>
+  </div>
+  <div class="actions" ${A('P1',4)}>
+    <button class="btn ${inn?'outline':'primary'}" data-a="devIn" ${inn?'aria-pressed="true"':''}>${inn?ic('check',20)+' I\'m in':'I\'m in'}</button>
+    <button class="btn ${inn?'danger':'outline'}" data-a="devOut">Can't make it</button>
+  </div>`;
+};
+V.P2 = () => `${urlbar('g/thursday-run')}
+  <div class="content center">
+    <div class="big-ok neutral" ${A('P2',1)}>${ic('check',44,2.5)}</div>
+    <div class="title-xl">You're out</div>
+    <p class="muted" style="margin:6px 16px 0">Thanks for the heads-up. Jordan has been told.</p>
+    <button class="link" style="margin-top:8px;padding:8px" data-a="devUndo">${ic('undo',16)} Undo</button>
+    <div class="card" style="text-align:left;margin-top:18px" ${A('P2',2)}><b style="font-size:17px">Know someone who could take your spot?</b>
+      <p class="small muted" style="margin-top:4px">Jordan will see they're your friend before deciding.</p></div>
+  </div>
+  <div class="actions"><button class="btn primary" data-go="P3">${ic('users',20)} Suggest a friend</button><button class="btn outline" data-a="noThanks">No thanks</button></div>`;
+V.P3 = () => {
+  const f = form;
+  return `${urlbar('g/thursday-run')}
+  ${appbar('Suggest a friend')}
+  <div class="content">
+    <div ${A('P3',1)}><div class="field"><label>Their name</label><input class="input" data-f="fname" value="${esc(f.fname||'')}" placeholder="First name is fine"></div>
+    <div class="field"><label>Their phone</label><input class="input" data-f="fphone" inputmode="tel" value="${esc(f.fphone||'')}" placeholder="So Rollcall can text them the offer"></div></div>
+    <div class="field" ${A('P3',2)}><label>How good are they?</label><div class="skill">${[1,2,3,4,5].map(i=>`<button class="${f.fskill===i?'on':''}" data-a="skill" data-v="${i}" aria-pressed="${f.fskill===i}">${i}</button>`).join('')}</div>
+      <div class="row tiny" style="margin-top:6px"><span>1 · just for fun</span><span style="margin-left:auto">5 · very good</span></div></div>
+    <div class="field" ${A('P3',3)}><label>Note for Jordan (optional)</label><textarea class="input" data-f="fnote" placeholder="e.g. my coworker, plays in a rec league">${esc(f.fnote||'')}</textarea></div>
+  </div>
+  <div class="actions"><button class="btn primary" data-a="sendFriend" ${A('P3',4)} ${f.fname&&f.fphone&&f.fskill?'':'disabled'}>${ic('send',20)} Send to Jordan to approve</button></div>`;
+};
+V.P3S = () => `${urlbar('g/thursday-run')}
+  <div class="content center"><div class="big-ok">${ic('send',40,2.2)}</div><div class="title-xl">Sent to Jordan</div>
+  <p class="muted" style="margin:6px 20px 0">If Jordan approves ${esc(S.sugg[0]?.n||'your friend')}, Rollcall texts them the offer. Thanks for helping fill the spot!</p></div>
+  <div class="actions"><button class="btn outline" data-a="asJordanO5">Prototype: switch to Jordan ›</button></div>`;
+
+V.P4 = () => `${urlbar('g/saturday-gym/pay')}
+  <div class="content" style="padding-top:8px">
+    <div class="tiny">${S.sat.name} · ${S.sat.day}, 8:00 pm</div>
+    <div class="title-xl" style="margin:4px 0 4px" ${A('P4',1)}>Your share: $12</div>
+    <p class="muted small">Jordan paid the gym ($120). 10 players, $12 each.</p>
+    <div class="card" style="margin-top:16px" ${A('P4',2)}><div class="tiny">Send an Interac e-Transfer to</div>
+      <div class="row" style="margin-top:6px"><b style="flex:1;font-size:17px">jordan.r@mail.com</b><button class="btn tonal small" data-a="copyEmail">${ic('copy',16)} Copy</button></div>
+      <div class="tiny" style="margin-top:8px">Open your banking app, send it, then come back and tap “I've sent it”.</div></div>
+    <div class="callout priv" style="margin-top:12px" ${A('P4',3)}>${ic('lock',18)}<span class="small">Only you and Jordan can see this.</span></div>
+  </div>
+  <div class="actions" ${A('P4',4)}><button class="btn primary" data-a="mikeSent">${ic('check',20)} I've sent it</button><button class="btn outline" data-a="mikeCash">I'll pay cash at the door</button></div>`;
+V.P5 = () => `${urlbar('g/saturday-gym/pay')}
+  <div class="content center"><div class="big-ok" ${A('P5',1)}>${ic('check',44,2.5)}</div><div class="title-xl">Thanks, Mike!</div>
+  <p class="muted" style="margin:6px 20px 0">${form.cash?'We told Jordan you\'ll pay $12 cash at the door.':'We told Jordan you sent $12 at 8:14 pm. He\'ll confirm once it arrives.'}</p>
+  <div class="callout priv" style="margin:18px 0 0;text-align:left">${ic('bell',18)}<span class="small">Payment reminders have stopped for you.</span></div></div>
+  <div class="actions"><button class="btn outline" data-a="mikeUndo" ${A('P5',2)}>${ic('undo',20)} Undo</button><button class="btn" style="height:40px" data-a="asJordanO10">Prototype: switch to Jordan ›</button></div>`;
+
+/* --- backup screens --- */
+V.B1 = () => {
+  const g = game();
+  return `${urlbar('offer/thursday-run')}
+  <div class="content" style="padding-top:8px">
+    <span class="chip short">${ic('alert',14)} Spot open tonight</span>
+    <div class="title-xl" style="margin:10px 0 14px">Jordan's Thursday Run needs 1 more</div>
+    <div class="card kv" ${A('B1',1)}>${ic('cal',20)}<span><b>Tonight · 7:30–9:30 pm</b></span>${ic('pin',20)}<span>${g.place}</span>${ic('money',20)}<span>Free</span>${ic('users',20)}<span>9 going · full-court basketball</span></div>
+    <div class="callout rule" style="margin-top:12px" ${A('B1',2)}>${ic('info',20)}<span>The first person to take it gets the spot.</span></div>
+  </div>
+  <div class="actions" ${A('B1',3)}><button class="btn primary" data-a="samTake">${ic('check',20)} Take the spot</button><button class="btn outline" data-a="samDecline">Not this time</button></div>`;
+};
+V.B2 = () => `${urlbar('offer/thursday-run')}
+  <div class="content center"><div class="big-ok" ${A('B2',1)}>${ic('check',44,2.5)}</div><div class="title-xl">You're in!</div>
+  <p class="muted" style="margin:6px 20px 0">See you at 7:30 pm at Westdale Gym. Jordan and the group have been told.</p></div>
+  <div class="actions"><button class="btn tonal" data-a="toast" data-msg="Added “Thursday Run” to your calendar." ${A('B2',2)}>${ic('cal',20)} Add to calendar</button><button class="btn outline" data-a="toast" data-msg="This would release the spot and re-open the offer.">Can't make it after all</button></div>`;
+V.B3 = () => `${urlbar('offer/thursday-run')}
+  <div class="content center"><div class="big-ok neutral" ${A('B3',1)}>${ic('users',40,2.2)}</div><div class="title-xl">Already filled</div>
+  <p class="muted" style="margin:6px 20px 0">Someone took this spot a minute ago. Thanks for jumping in — you'll be first to hear about the next open spot.</p></div>
+  <div class="actions"><button class="btn outline" data-a="toast" data-msg="Closes the page.">OK</button></div>`;
+
+/* ---------- sheets ---------- */
+function sheetHTML(){
+  if(sheet==='add') return `<div class="scrim" data-a="closeSheet"><div class="sheet" data-stop><div class="grab"></div><h3>Add to your bench</h3>
+    <div class="field"><label>Name</label><input class="input" data-f="bname" value="${esc(form.bname||'')}" placeholder="e.g. Andre"></div>
+    <div class="field"><label>Phone</label><input class="input" data-f="bphone" value="${esc(form.bphone||'')}" placeholder="905-555-0100"></div>
+    <button class="btn primary" data-a="addBench">Add</button><button class="btn" style="height:40px;margin-top:6px" data-a="toast" data-msg="Would open your contacts to pick people.">Import from contacts</button></div></div>`;
+  if(sheet==='cash'){ const un = Object.keys(S.sat.pay).filter(n=>S.sat.pay[n]!=='paid');
+    return `<div class="scrim" data-a="closeSheet"><div class="sheet" data-stop><div class="grab"></div><h3>Who paid cash?</h3>
+    <div class="card list" style="padding:2px 14px">${un.map(n=>`<button class="item" style="width:100%;text-align:left" data-a="cashPay" data-n="${n}">${avatar(n)}<span class="grow name">${n}</span><span class="link small">$12 cash</span></button>`).join('')||'<div class="item tiny">Everyone has paid.</div>'}</div></div></div>`; }
+  return '';
+}
+
+/* ---------- render ---------- */
+function render(nav){
+  const html = (V[cur]||V.O1)() + sheetHTML() + (snack?`<div class="snack" role="status"><span class="grow">${snack.msg}</span>${snack.undo?'<button data-a="snackUndo">Undo</button>':''}</div>`:'');
+  const sc = $view.querySelector('.content'), top = sc && !nav ? sc.scrollTop : 0;
+  $view.innerHTML = html;
+  const nc = $view.querySelector('.content'); if(nc) nc.scrollTop = top;
+  if(nav) $view.querySelectorAll('.content').forEach(c=>c.classList.add('fade'));
+  document.getElementById('screen').classList.toggle('annotate', annotate);
+  renderGuide();
+}
+
+/* ---------- guide panel ---------- */
+const TASKS = [
+  {k:'A',t:'Replace a player who dropped out',who:'Jordan',d:'Flow A · M3 Task 1 · O1 → O4 → O5 → O6 → O7'},
+  {k:'B',t:'Drop out and suggest a friend',who:'Dev',d:'Flow B · M3 Task 2 · P1 → P2 → P3'},
+  {k:'C',t:'Approve a suggested friend',who:'Jordan',d:'Flow B · M3 Task 3 · O5 → O8'},
+  {k:'D',t:'Confirm Mike\'s payment',who:'Jordan',d:'Flow D · M3 Task 4 · O1 → O10'},
+  {k:'E',t:'Pay your share',who:'Mike',d:'Flow D · P4 → P5'},
+  {k:'F',t:'Take an open spot (or miss it)',who:'Sam / Priya',d:'Flow B · B1 → B2, or B3'},
+  {k:'G',t:'Create a game and share it',who:'Jordan',d:'Flow C · M3 Task 5 · O1 → O2 → O3 → chat'},
+  {k:'H',t:'Keep a bench of go-to people',who:'Jordan',d:'Flow C · O1 → Bench tab (O9)'}
+];
+function renderGuide(){
+  const g = document.getElementById('guide');
+  const legend = annotate && ANN[cur] ? `<ol class="legend">${ANN[cur].map(x=>`<li>${esc(x)}</li>`).join('')}</ol>` : '';
+  g.innerHTML = `<h1>Rollcall · hi-fi prototype</h1>
+  <div class="sub">Team 17 · SFWRENG 4HC3 M4. Pick a task to set up the scenario, then use the phone as you normally would.</div>
+  <h2>Tasks</h2>
+  ${TASKS.map(t=>`<button class="task" data-task="${t.k}"><i>${t.who}</i><b>${t.t}</b><span>${t.d}</span></button>`).join('')}
+  <h2>Extras for Task A</h2>
+  <button class="gbtn" data-task="noTaker">Nobody accepts in time (O6 fallback)</button>
+  <h2>You are looking at</h2>
+  <div class="whoami"><b>${SCREEN_NAMES[cur]||cur}</b><br>${WHO(cur)}</div>
+  <div class="toggle-row" style="margin-top:12px"><input type="checkbox" id="ann" ${annotate?'checked':''}><label for="ann">Show labels for key functions</label></div>
+  ${legend}
+  <h2>Jump to a screen</h2>
+  <select class="jump" id="jump">${Object.keys(SCREEN_NAMES).map(k=>`<option value="${k}" ${k===cur?'selected':''}>${SCREEN_NAMES[k]}</option>`).join('')}</select>
+  <div style="margin-top:12px"><button class="gbtn" data-task="reset">Reset everything</button></div>
+  <p class="tiny" style="margin-top:12px">Times, names and messages are sample data. Nothing is actually sent.</p>`;
+}
+
+function startTask(k){
+  clearTimers(); hist=[]; snack=null; sheet=null; form={};
+  const close = ()=>document.getElementById('guide').classList.remove('open');
+  if(k==='reset'){ S=fresh('A'); cur='O1'; }
+  if(k==='A'){ S=fresh('A'); cur='O1'; }
+  if(k==='B'){ S=fresh('B'); cur='P1'; }
+  if(k==='C'){ S=fresh('quiet'); hist=['O1','O4']; cur='O5'; }
+  if(k==='D'){ S=fresh('quiet'); cur='O1'; }
+  if(k==='E'){ S=fresh('quiet'); S.sat.pay.Mike='unpaid'; delete S.sat.sentAt.Mike; cur='P4'; }
+  if(k==='F'){ S=fresh('quiet'); cur='B1'; }
+  if(k==='G'){ S=fresh('quiet'); cur='O1'; }
+  if(k==='H'){ S=fresh('quiet'); cur='O1'; }
+  if(k==='noTaker'){ S=fresh('quiet'); hist=['O1','O4','O5']; S.offer={to:['Sam','Priya','Alex'],at:'5:07 pm',rule:'first',st:{Sam:'seen',Priya:'declined',Alex:'seen'},timeout:true,timeoutAt:'6:00 pm',noAuto:true}; cur='O6'; }
+  close(); render(true);
+}
+
+/* ---------- actions ---------- */
+function newForm(){ form = {name:'Thursday Run',day:'Thu, Dec 17',time:'7:30 pm',place:'Westdale Gym, 1 Main St W',need:10,paid:false,split:'each',amount:'',rule:S.defaultRule,remind:'24 hours before'}; }
+function runOffer(){
+  const o = S.offer; if(o.noAuto) return;
+  const step = (ms, fn) => timers.push(setTimeout(()=>{ fn(); render(); }, ms));
+  step(1100, ()=>{ if(o.st.Sam) o.st.Sam='seen'; });
+  step(1900, ()=>{ if(o.st.Alex) o.st.Alex='declined'; });
+  step(2600, ()=>{ if(o.st.Priya) o.st.Priya='seen'; if(o.st.Ray) o.st.Ray='seen'; });
+  timers.push(setTimeout(()=>{ fillWith(o.to.includes('Sam')?'Sam':o.to[0]); }, 3800));
+}
+function fillWith(n){
+  const g = game(); const o = S.offer; if(!o) return;
+  o.st[n]='accepted'; o.filledBy=n; g.in.push(n); g.hl=n; S.notif=false; S.clock='5:16';
+  if(cur==='O6'){ cur='O7'; render(true);} else render();
+}
+
+const ACT = {
+  back, openNotif(){ S.notif=false; go('O4'); }, toO4(){ hist=['O1']; cur='O4'; render(true); },
+  toast(el){ toast(el.dataset.msg); },
+  remind(){ game().reminded=true; toast('Reminder sent to Nick only.'); },
+  shareUpdate(){ toast(game().in.length>=game().need?'Posted to Thursday Hoops: “We\'re full, 10/10. See you at 7:30!”':'Posted to Thursday Hoops: “9/10 for tonight, 1 spot open.”'); },
+  tickBench(el){ const b=S.bench[+el.dataset.i]; b.tick=!b.tick; render(); },
+  tickSugg(el){ const s=S.sugg[+el.dataset.i]; s.tick=!s.tick; render(); },
+  review(el){ form.sugg=+el.dataset.i; go('O8'); },
+  o5rule(el){ game().rule=el.dataset.v; render(); },
+  sendOffer(){ const to=offerTargets(); if(!to.length) return; const st={}; to.forEach(n=>st[n]='delivered'); S.offer={to,at:'5:07 pm',rule:game().rule,st}; go('O6'); runOffer(); },
+  cancelOffer(){ clearTimers(); S.offer=null; back(); toast('Offer cancelled. Everyone who got it was told.'); },
+  widen(){ const o=S.offer; o.to.push('Marcus'); o.st.Marcus='delivered'; o.timeout=false; render(); timers.push(setTimeout(()=>{ o.st.Marcus='seen'; render(); timers.push(setTimeout(()=>fillWith('Marcus'),1400)); },900)); },
+  play9(){ clearTimers(); S.offer=null; hist=['O1']; cur='O4'; render(true); toast('Posted to the chat: “Playing with 9 tonight, see you at 7:30.” The offer was closed.'); },
+  undoFill(){ const g=game(), o=S.offer; g.in=g.in.filter(x=>x!==o.filledBy); g.hl=null; S.offer=null; hist=['O1']; cur='O4'; render(true); toast(`${o.filledBy} was told the plan changed. The spot is open again.`); },
+  approve(){ const s=S.sugg[form.sugg||0]; s.status='approved'; s.tick=true; back(); toast(`${s.n} was added to the offer.`, ()=>{s.status='pending'; s.tick=false;}); },
+  decline(){ const s=S.sugg[form.sugg||0]; s.status='declined'; back(); toast(`${s.n} will get a polite “not this time” from Rollcall.`, ()=>{s.status='pending';}); },
+  mv(el){ const i=+el.dataset.i, j=i+(+el.dataset.d); if(j<0||j>=S.bench.length) return; [S.bench[i],S.bench[j]]=[S.bench[j],S.bench[i]]; render(); },
+  addSheet(){ form.bname=''; form.bphone=''; sheet='add'; render(); },
+  addBench(){ if(!form.bname) return toast('Add a name first.'); S.bench.push({n:form.bname.trim(),rec:'New to your bench',tick:true}); sheet=null; render(); toast(`${form.bname} was added to your bench.`); },
+  closeSheet(el,e){ if(e.target.closest('[data-stop]')) return; sheet=null; render(); },
+  confirmPay(el){ const n=el.dataset.n, s=S.sat; s.pay[n]='paid'; s.hl=n; render(); const left = Object.values(s.pay).filter(v=>v==='paid').length;
+    toast(`${n}'s $12 is marked paid · ${left} of 10 paid`, ()=>{ s.pay[n]='sent'; s.hl=null; }); },
+  remindMode(el){ S.sat.remind=el.dataset.v; render(); toast(el.dataset.v==='private'?'Reminders will go privately to Dev and Lena.':el.dataset.v==='shared'?'A ✓ list will be posted to the group chat on Friday.':'Automatic payment reminders are off.'); },
+  cashSheet(){ sheet='cash'; render(); },
+  cashPay(el){ const n=el.dataset.n; S.sat.pay[n]='paid'; S.sat.how[n]='cash'; S.sat.hl=n; sheet=null; render(); toast(`${n}'s $12 cash is recorded.`, ()=>{ S.sat.pay[n]='unpaid'; delete S.sat.how[n]; }); },
+  /* create game */
+  need(el){ form.need=Math.max(2,Math.min(30,form.need+(+el.dataset.d))); render(); },
+  paid(el){ form.paid=el.dataset.v==='1'; render(); }, split(el){ form.split=el.dataset.v; render(); }, rule(el){ form.rule=el.dataset.v; render(); },
+  create(){ if(!form.name) return toast('Give the game a name first.'); S.extra.push({...form}); go('O3'); },
+  shareWA(){ cur='CHATNEW'; hist.push('O3'); render(true); },
+  copy(){ toast('Link copied: rollcall.app/g/thursday-run-dec17'); },
+  doneShare(){ hist=[]; cur='O1'; render(true); toast('Your new game is ready. Replies will show up here.'); },
+  cardIn(){ toast('Players tap here to open the game link (P1).'); }, cardOut(){ toast('Players tap here to open the game link (P1).'); },
+  /* player Dev */
+  devOut(){ const g=game(); if(!g.in.includes('Dev')) return; g.in=g.in.filter(x=>x!=='Dev'); g.out.unshift({n:'Dev',t:'Today, 5:05 pm'}); S.notif=true; go('P2'); },
+  devIn(){ const g=game(); if(g.in.includes('Dev')) return; g.in.push('Dev'); g.out=g.out.filter(o=>o.n!=='Dev'); render(); toast('You\'re in. Jordan can see it.'); },
+  devUndo(){ ACT.devIn(); hist=[]; cur='P1'; render(true); },
+  noThanks(){ toast('Thanks! Jordan will handle the spot.'); },
+  skill(el){ form.fskill=+el.dataset.v; render(); },
+  sendFriend(){ S.sugg=[{n:form.fname.trim(),by:'Dev',years:'3 years',skill:form.fskill,note:form.fnote||'(no note)',phone:form.fphone,status:'pending',tick:false}]; go('P3S'); },
+  asJordanO5(){ hist=['O1','O4']; cur='O5'; S.notif=false; render(true); toast('You\'re Jordan now. Dev suggested a friend.'); },
+  /* player Mike */
+  copyEmail(){ toast('Copied jordan.r@mail.com'); },
+  mikeSent(){ form.cash=false; S.sat.pay.Mike='sent'; S.sat.sentAt.Mike='8:14 pm'; go('P5'); },
+  mikeCash(){ form.cash=true; go('P5'); },
+  mikeUndo(){ S.sat.pay.Mike='unpaid'; back(); toast('Undone. You can mark it later.'); },
+  asJordanO10(){ hist=['O1']; cur='O10'; render(true); toast('You\'re Jordan now.'); },
+  /* backup */
+  samTake(){ cur='B2'; hist.push('B1'); const g=game(); if(!g.in.includes('Sam')){ g.in.push('Sam'); g.hl='Sam'; } render(true); },
+  samDecline(){ toast('Thanks for letting Jordan know. You\'ll still hear about future spots.'); },
+  snackUndo(){ const u=snack&&snack.undo; snack=null; if(u) u(); render(); }
+};
+V.CHATNEW = () => {
+  const e = S.extra[S.extra.length-1];
+  return `<div class="chathead"><button class="iconbtn" data-a="back" aria-label="Back" style="color:#fff">${ic('back')}</button><div class="avatar" style="width:36px;height:36px">TH</div><div style="flex:1"><b>Thursday Hoops</b><div style="font-size:12px;opacity:.8">Mike, Roy, Kofi, Lena, +16</div></div></div>
+  <div class="chat"><div class="bubble"><div class="who">Kofi</div>good run tonight 🔥<div class="t">Thu 9:41 pm</div></div>
+  <div class="bubble me fade">${chatCard(e,1)}<div class="t">now ✓</div></div>
+  <p class="tiny center" style="margin-top:14px">Posted. Jordan is counted as In automatically.</p></div>
+  <div class="actions" style="background:#ECE5DD"><button class="btn primary" data-a="doneShare">Back to Rollcall</button></div>`;
+};
+SCREEN_NAMES.CHATNEW = 'Group chat: new game posted';
+
+/* ---------- events ---------- */
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-task]'); if(t){ startTask(t.dataset.task); return; }
+  if(e.target.id==='fab'){ document.getElementById('guide').classList.toggle('open'); return; }
+  const g = e.target.closest('[data-go]'); if(g && !g.closest('.guide')){ if(g.dataset.go==='O2') newForm(); if(['O1','O9','ME'].includes(g.dataset.go) && g.closest('.navbar')){ hist=[]; cur=g.dataset.go; render(true); return;} go(g.dataset.go); return; }
+  const a = e.target.closest('[data-a]'); if(a && ACT[a.dataset.a]) ACT[a.dataset.a](a,e);
+});
+document.addEventListener('input', e => { const f=e.target.dataset.f; if(f){ form[f]=e.target.value; if(['fname','fphone'].includes(f)){ const b=$view.querySelector('[data-a="sendFriend"]'); if(b) b.disabled=!(form.fname&&form.fphone&&form.fskill);} } });
+document.addEventListener('change', e => {
+  if(e.target.id==='ann'){ annotate=e.target.checked; render(); }
+  if(e.target.id==='jump'){ const k=e.target.value; hist=[]; clearTimers();
+    if(k==='O6'||k==='O7'){ S.offer=S.offer||{to:['Sam','Priya','Alex'],at:'5:07 pm',rule:'first',st:{Sam:'delivered',Priya:'delivered',Alex:'delivered'},noAuto:k==='O6'}; if(k==='O7'){ fillWith('Sam'); S.offer.st={Sam:'accepted',Priya:'seen',Alex:'declined'};} }
+    if(k==='O8') form.sugg=0; if(k==='O2') newForm(); if((k==='O3'||k==='CHATNEW')&&!S.extra.length){ newForm(); S.extra.push({...form}); }
+    if(k==='P3S'&&!S.sugg.length) S.sugg=[{n:'Ray',by:'Dev',years:'3 years',skill:3,note:'',phone:'',status:'pending'}];
+    cur=k; render(true); }
+});
+// deep link: #O5 or ?annotate
+(function init(){
+  const h = location.hash.replace('#',''); if(location.search.includes('annotate')) annotate=true;
+  if(h && V[h]){ document.getElementById('jump'); cur=h; if(h==='O2') newForm(); }
+  render(true);
+})();
+</script>
+</body>
+</html>
