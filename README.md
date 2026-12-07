@@ -8,7 +8,7 @@ Rollcall helps organizers of recreational pickup games see who is coming, fill a
 
 ## Open the prototype
 
-Live version: `https://<your-github-username>.github.io/<repo-name>/`
+Live version: [`https://<your-github-username>.github.io/<repo-name>/`](https://gauthamsathishd.github.io/rollcall-prototype/)
 
 No installation or setup is needed. It runs in any modern browser on a computer or a phone.
 
